@@ -110,13 +110,17 @@ public sealed class MeetingsController(OmegaAiGateway omega, IOptions<MeetingOpt
     /// <summary>Állapot: queued/running/completed/failed, sorpozíció és szakaszonkénti progress.</summary>
     /// <summary>Korábbi saját feldolgozások listája, SQLite felhasználói tulajdon alapján.</summary>
     [HttpGet]
-    public async Task<IResult> ListMine()
+    public async Task<IResult> ListMine([FromQuery] bool statistics = false)
     {
         var user = RequestClient.Get(HttpContext);
-        var jobs = await db.MeetingJobs.AsNoTracking()
+        var owned = db.MeetingJobs.AsNoTracking()
             .Where(x => x.OwnerId == user.OwnerId)
-            .OrderByDescending(x => x.CreatedAtUtc).Take(200)
-            .Select(x => new { id = x.Id, title = x.Title, time = x.CreatedAtUtc })
+            .OrderByDescending(x => x.CreatedAtUtc);
+
+        // A statisztika a teljes előzményből számol. A normál lista megtartja a 200-as határát.
+        var jobs = await (statistics ? owned : owned.Take(200))
+            .Select(x => new { id = x.Id, title = x.Title,
+                time = DateTime.SpecifyKind(x.CreatedAtUtc, DateTimeKind.Utc) })
             .ToListAsync(HttpContext.RequestAborted);
         return Results.Ok(jobs);
     }
