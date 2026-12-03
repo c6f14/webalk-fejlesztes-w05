@@ -52,7 +52,9 @@
     clipAudio:null, clipUrl:null, voiceConsent:false, autoEnrollTimer:null,
     status: { omega: false, queue: null, device: null }
   };
-  const titles = {dashboard:'Áttekintés', new:'Új megbeszélés', results:'Átiratok és összesítők', people:'Beszélőprofilok', system:'Rendszerállapot'};
+  const titles = {dashboard:'Áttekintés', new:'Új megbeszélés', results:'Átiratok és összesítők', statistics:'Statisztika', people:'Beszélőprofilok', system:'Rendszerállapot'};
+
+  const statistics = window.MeetingNotesStatistics.mount($, api);
 
   function toast(message, kind = 'success') {
     const el = document.createElement('div');
@@ -195,6 +197,7 @@
     $('loginBackdrop').style.display = 'grid';
     authMode(mode);
     if (mode==='change') return; // a bejelentkezett felhasználó profilja marad
+    statistics.clear();
     state.session = null;
     state.currentJob = null; state.currentJobId = null; state.people = []; state.recent = [];
     state.lastSegments = []; state.transcript = ''; state.summary = '';
@@ -206,6 +209,7 @@
   }
   function hideLogin(session) {
     state.session = session;
+    if (state.view === 'statistics') statistics.refresh();
     $('loginBackdrop').hidden = true;
     $('loginBackdrop').style.display = 'none';
     $('clientName').textContent = session.client || 'MeetingNotes';
@@ -295,11 +299,13 @@
   }
   function nav(view) {
     if (!titles[view]) return;
+    if (state.view === 'statistics' && view !== 'statistics') statistics.clear();
     state.view = view;
     all('[data-view]').forEach(el => el.classList.toggle('is-visible', el.dataset.view === view));
     all('[data-nav]').forEach(el => el.classList.toggle('is-active', el.dataset.nav === view));
     $('breadcrumbCurrent').textContent = titles[view];
     $('sidebar').classList.remove('is-open');
+    if (view === 'statistics' && state.session) statistics.refresh();
     if (view === 'people') loadPeople();
     if (view === 'system') refreshSystem();
     if (view === 'results' && state.currentJobId) $('lookupJob').value = state.currentJobId;

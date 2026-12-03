@@ -1,0 +1,20 @@
+.statistics-panel { padding: 1.25rem; margin-bottom: 1rem; }
+.statistics-panel h2 { font-size: 1.15rem; margin: 0 0 .75rem; }
+.statistics-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.statistics-filters label { display: grid; gap: .25rem; }
+.statistics-filters input, .statistics-filters select {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid #aebdb4;
+  border-radius: .5rem;
+  padding: .5rem;
+}
+#statisticsMessage { margin: .75rem 0 0; }
+#statisticsMessage:empty { display: none; }
+.statistics-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; }
+#statisticsTotal { font-size: 2rem; }
+.statistics-bars { margin: 0; padding: 0; list-style: none; }
+.statistics-bars li { display: grid; grid-template-columns: minmax(7rem, 12rem) 1fr 3ch; align-items: center; gap: .6rem; padding: .3rem 0; }
+.statistics-track { height: .75rem; background: #e7efe9; border-radius: .5rem; overflow: hidden; }
+.statistics-track span { background: #17683b; display: block; height: 100%; }

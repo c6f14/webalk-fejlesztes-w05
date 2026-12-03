@@ -11,10 +11,13 @@
   <!-- A külön weboldal kizárólag a MeetingNotesAPI-t hívja; nincs benne API-kulcs. -->
   <script src="./js/config.js" defer></script>
   <script src="./js/markdown.js?v=174rc2single3" defer></script>
-  <script src="./js/app.js?v=174rc2single3" defer></script>
+  <link rel="stylesheet" href="./css/statistics.css">
+  <script src="./js/statistics.js" defer></script>
+  <script src="./js/app.js?v=w05" defer></script>
 </head>
 <body>
   <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 3v17h17M8 16v-4m5 4V8m5 8V5"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM9 21v-8h6v8"/></symbol>
     <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 9v6m4-10v14m4-16v18m4-14v10m4-13v16m4-11v6"/></symbol>
     <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/></symbol>
@@ -53,6 +56,7 @@
         <button class="nav-link is-active" data-nav="dashboard"><svg><use href="#i-home"/></svg><span>Áttekintés</span></button>
         <button class="nav-link" data-nav="new"><svg><use href="#i-mic"/></svg><span>Új megbeszélés</span></button>
         <button class="nav-link" data-nav="results"><svg><use href="#i-file"/></svg><span>Átiratok és összesítők</span></button>
+        <button class="nav-link" data-nav="statistics"><svg><use href="#i-chart"/></svg><span>Statisztika</span></button>
         <button class="nav-link" data-nav="people"><svg><use href="#i-users"/></svg><span>Beszélőprofilok</span></button>
         <button class="nav-link" data-nav="system"><svg><use href="#i-server"/></svg><span>Rendszerállapot</span></button>
       </nav>
@@ -102,6 +106,32 @@
             <div class="result-pane" data-result-pane="segments" hidden><div class="result-toolbar"><p>Beszélőnként címkézett, időbélyeges szakaszok.</p><button class="btn btn-subtle" id="downloadSegments"><svg><use href="#i-down"/></svg> JSON</button></div><label class="inline-check consent-row"><input id="voiceConsentSegments" type="checkbox"> Ellenőriztem a hozzájárulást: a jóváhagyott beszélő leghosszabb hangrészletei menthetők a profiljához (legfeljebb 20).</label><div id="segmentsContent" class="segments-list"><div class="empty compact">Beszélőszakasz még nem áll rendelkezésre.</div></div></div>
             <div class="result-pane" data-result-pane="summary" hidden><div class="result-toolbar"><p>Qwen-alapú összefoglaló, élő generálással.</p><button class="btn btn-subtle" id="regenerateSummary"><svg><use href="#i-refresh"/></svg> Újragenerálás</button><button class="btn btn-subtle" id="shareSummary"><svg><use href="#i-copy"/></svg> Megosztás</button><button class="btn btn-subtle" id="downloadSummary"><svg><use href="#i-down"/></svg> Markdown (.md)</button></div><div class="summary-content" id="summaryContent">Az összesítő a feldolgozás után jelenik meg.</div></div>
             <div class="result-pane" data-result-pane="matching" hidden><div class="matching-head"><div><h3>Automatikus beszélőjavaslatok</h3><p>Az ismert hangprofilokat a kész felvételhez hasonlítjuk. Az egyezés nem bizonyítja a személyazonosságot.</p></div><button class="btn btn-soft" id="suggestBtn"><svg><use href="#i-spark"/></svg> Azonosítás frissítése</button></div><div id="matchingList" class="matching-list"><div class="empty compact">A felismerési javaslatok a feldolgozás befejezése után jelennek meg.</div></div><label class="inline-check consent-row"><input id="voiceConsentMatching" type="checkbox"> A hangminták mentéséhez szükséges hozzájárulást ellenőriztem; a leghosszabb, tiszta szakaszok (max. 20/személy) automatikusan menthetők.</label><div id="autoEnrollmentInfo" class="enrollment-info" aria-live="polite"></div><button class="btn btn-primary" id="approveBtn" hidden><svg><use href="#i-check"/></svg> Ellenőrzött nevek jóváhagyása</button><div class="hint"><svg><use href="#i-info"/></svg><span>A hanghasonlósági százalék nem valószínűség. A bizonytalan eredmény ismeretlen marad, és kézzel javítható.</span></div></div>
+          </div>
+        </section>
+
+        <section class="view" data-view="statistics" aria-labelledby="statisticsTitle">
+          <div class="page-heading">
+            <h1 id="statisticsTitle">Statisztika</h1>
+            <p>A saját megbeszélések feltöltési dátum és feldolgozási állapot szerint.</p>
+          </div>
+          <div class="panel statistics-panel">
+            <form id="statisticsFilters" class="statistics-filters">
+              <label>Ettől <input type="date" name="from"></label>
+              <label>Eddig <input type="date" name="to"></label>
+              <label>Bontás <select name="group"><option value="day">Napi</option><option value="week" selected>Heti</option><option value="month">Havi</option></select></label>
+              <button type="submit" class="btn btn-subtle">Frissítés</button>
+            </form>
+            <p id="statisticsMessage" role="status" aria-live="polite"></p>
+          </div>
+          <div id="statisticsResult" hidden>
+            <div class="statistics-summary">
+              <article class="panel statistics-panel"><h2>Megbeszélések</h2><strong id="statisticsTotal">0</strong></article>
+              <article class="panel statistics-panel"><h2>Feldolgozási állapotok</h2><ul id="statisticsStatuses" class="statistics-bars"></ul></article>
+            </div>
+            <article class="panel statistics-panel">
+              <h2>Megbeszélések időszakonként</h2>
+              <ul id="statisticsPeriods" class="statistics-bars"></ul>
+            </article>
           </div>
         </section>
 
