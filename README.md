@@ -6,7 +6,7 @@ A MeetingNotes webalkalmazás **Statisztika** menüpontja a bejelentkezett felha
 
 Szükséges a .NET 10 SDK (ellenőrizve a 10.0.115 verzióval), Python 3 és egy modern böngésző. A SQLite-ot a .NET alkalmazás csomagjai hozzák. A HTML5 kliens külön buildlépés nélkül fut.
 
-A GitHub-repozitórium klónozása után a projekt gyökérkönyvtárából futtasd:
+A GitHub-repository klónozása után a projekt gyökérkönyvtárából futtasd:
 
 ```bash
 dotnet build MeetingNotesAPI_NET10/MeetingNotesAPI.slnx
