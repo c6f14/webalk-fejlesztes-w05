@@ -12,23 +12,14 @@ docker compose up --build --wait
 
 A webkliens és az API közös böngészős címe [http://127.0.0.1:8080](http://127.0.0.1:8080). Az API külön hostport nélkül fut, az Nginx továbbítja hozzá az `/api` kéréseket. A helyi SQLite-adatbázist és a munkamenetkulcsokat a `meetingnotes-data` Docker-kötet tárolja.
 
-Megerősített helyi fiók az alábbi paranccsal hozható létre. Az e-mail-cím és a rejtve begépelt jelszó a konténer terminálján adható meg. A jelszó legalább tíz karakteres, kis- és nagybetűt, számot és speciális karaktert tartalmaz.
+Az első Compose-indításkor a `docker/start-api.sh` szkript automatikusan létrehozza az alábbi megerősített, helyi tesztfiókot.
 
-```bash
-docker compose exec api sh -c '
-  printf "E-mail: "
-  IFS= read -r MEETINGNOTES_NEW_USER_EMAIL
-  printf "Jelszó: "
-  stty -echo
-  trap "stty echo" EXIT
-  IFS= read -r MEETINGNOTES_NEW_USER_PASSWORD
-  stty echo
-  trap - EXIT
-  printf "\n"
-  export MEETINGNOTES_NEW_USER_EMAIL MEETINGNOTES_NEW_USER_PASSWORD
-  dotnet MeetingNotesAPI.dll --create-user
-'
-```
+| Belépési adat | Érték |
+| --- | --- |
+| E-mail | `w05-test@example.test` |
+| Jelszó | `W05-Test!2026` |
+
+A tesztfiók a meglévő Docker-kötet használatakor megmarad. A fenti adatok kizárólag helyi tesztelésre szolgálnak. A normál Compose-indítás üres megbeszéléslistával indul, a generált megbeszélések a külön bemutatóprofilban érhetők el.
 
 Valódi feldolgozáshoz a futtatási környezetben az `OMEGA_AI_BASE_URL` és az `OMEGA_AI_API_KEY` változó adja meg a külső OmegaAI HTTPS-címét és kulcsát. Az alkalmazás a `docker compose down` paranccsal állítható le. A következő indításkor a Docker-kötetben tárolt fiókok és adatok ismét elérhetők.
 

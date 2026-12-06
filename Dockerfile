@@ -8,10 +8,11 @@ RUN dotnet publish MeetingNotesAPI.csproj -c Release --no-restore -o /publish
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS api
 WORKDIR /app
 COPY --from=build /publish/ ./
+COPY docker/start-api.sh ./start-api.sh
 RUN mkdir -p /app/private && chown app:app /app/private
 USER app
 ENV ASPNETCORE_HTTP_PORTS=8080
-ENTRYPOINT ["dotnet", "MeetingNotesAPI.dll"]
+ENTRYPOINT ["sh", "/app/start-api.sh"]
 
 FROM api AS demo
 USER root

@@ -14,3 +14,4 @@ MeetingNotesAPI_NET10/MeetingNotesAPI/publish/
 !docker/
 !docker/config.js
 !docker/default.conf
+!docker/start-api.sh
