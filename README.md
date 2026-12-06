@@ -2,7 +2,45 @@
 
 A MeetingNotes webalkalmazás **Statisztika** menüpontja a bejelentkezett felhasználó megbeszéléseinek számát, időbeli eloszlását és aktuális feldolgozási állapotát mutatja.
 
-## Helyi futtatás
+## Ajánlott indítás Docker Compose-zal
+
+Docker Engine és a Docker Compose bővítmény szükséges. A GitHub-repository klónozása után a projekt gyökérkönyvtárából indítható a webalkalmazás.
+
+```bash
+docker compose up --build --wait
+```
+
+A webkliens és az API közös böngészős címe [http://127.0.0.1:8080](http://127.0.0.1:8080). Az API külön hostport nélkül fut, az Nginx továbbítja hozzá az `/api` kéréseket. A helyi SQLite-adatbázist és a munkamenetkulcsokat a `meetingnotes-data` Docker-kötet tárolja.
+
+Megerősített helyi fiók az alábbi paranccsal hozható létre. Az e-mail-cím és a rejtve begépelt jelszó a konténer terminálján adható meg. A jelszó legalább tíz karakteres, kis- és nagybetűt, számot és speciális karaktert tartalmaz.
+
+```bash
+docker compose exec api sh -c '
+  printf "E-mail: "
+  IFS= read -r MEETINGNOTES_NEW_USER_EMAIL
+  printf "Jelszó: "
+  stty -echo
+  trap "stty echo" EXIT
+  IFS= read -r MEETINGNOTES_NEW_USER_PASSWORD
+  stty echo
+  trap - EXIT
+  printf "\n"
+  export MEETINGNOTES_NEW_USER_EMAIL MEETINGNOTES_NEW_USER_PASSWORD
+  dotnet MeetingNotesAPI.dll --create-user
+'
+```
+
+Valódi feldolgozáshoz a futtatási környezetben az `OMEGA_AI_BASE_URL` és az `OMEGA_AI_API_KEY` változó adja meg a külső OmegaAI HTTPS-címét és kulcsát. Az alkalmazás a `docker compose down` paranccsal állítható le. A következő indításkor a Docker-kötetben tárolt fiókok és adatok ismét elérhetők.
+
+### Docker-bemutató mintaadatokkal
+
+```bash
+docker compose --profile demo up --build demo
+```
+
+A bemutató a [http://127.0.0.1:15500](http://127.0.0.1:15500) címen nyitható meg. A terminálnaplóban szerepel a tesztfiók e-mail-címe és az induláskor generált jelszó. A **Statisztika** menüpontban tíz generált megbeszélés látszik, öt különböző szimulált állapottal. A bemutató ideiglenes adatbázist használ, és Ctrl+C-vel állítható le.
+
+## Helyi futtatás Docker Compose nélkül
 
 Szükséges a .NET 10 SDK (ellenőrizve a 10.0.115 verzióval), Python 3 és egy modern böngésző. A SQLite-ot a .NET alkalmazás csomagjai hozzák. A HTML5 kliens külön buildlépés nélkül fut.
 
@@ -30,7 +68,7 @@ dotnet run --no-launch-profile -- --create-user
 unset MEETINGNOTES_NEW_USER_EMAIL MEETINGNOTES_NEW_USER_PASSWORD
 ```
 
-## Bemutató generált adatokkal
+## Bemutató generált adatokkal Docker Compose nélkül
 
 A videóhoz a bemutatómód tíz megbeszélést tölt be egy ideiglenes SQLite-adatbázisba, öt különböző feldolgozási állapottal. A szimulált állapotokat helyi OmegaAI-helyettesítő adja. A bemutatómód külön tesztfiókot és adatbázist használ.
 
@@ -76,6 +114,8 @@ Az integrációs teszt ideiglenes SQLite-ot, tesztfiókokat és helyi OmegaAI-he
 | Üres találat | Rekord nélküli időszak kiválasztása. | A számláló 0, a felület jelzi, hogy nincs találat. |
 
 ## Módosított fájlok
+
+- `Dockerfile`, `compose.yaml`, `.dockerignore` és `docker/` – konténeres indítás, API-proxy és mintaadatos profil.
 
 - `MeetingNotes_HTML5/index.html`, `js/app.js` és `css/statistics.css` – menüpont, képernyő, munkamenethez kapcsolás és megjelenés.
 - `MeetingNotes_HTML5/js/statistics.js` – dátumszűrés, állapotlekérés, aggregáció és diagramok.

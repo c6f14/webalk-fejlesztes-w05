@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import secrets
 import shutil
+import signal
 import socket
 import sqlite3
 import subprocess
@@ -20,7 +21,9 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / 'MeetingNotesAPI_NET10/MeetingNotesAPI'
-DLL = PROJECT / 'bin/Debug/net10.0/MeetingNotesAPI.dll'
+CONTAINER = os.environ.get('W05_DEMO_CONTAINER') == '1'
+DLL = (Path(os.environ['W05_DEMO_API_DIR']) / 'MeetingNotesAPI.dll' if CONTAINER
+       else PROJECT / 'bin/Debug/net10.0/MeetingNotesAPI.dll')
 DEMO = '--demo' in sys.argv
 API_PORT, WEB_PORT = (15200, 15500) if DEMO else (5200, 5500)
 API = f'http://127.0.0.1:{API_PORT}'
@@ -62,8 +65,8 @@ class Omega(http.server.BaseHTTPRequestHandler):
         self.wfile.write(data)
 
 
-def serve(handler, port):
-    server = http.server.ThreadingHTTPServer(('127.0.0.1', port), handler)
+def serve(handler, port, host='127.0.0.1'):
+    server = http.server.ThreadingHTTPServer((host, port), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
@@ -108,9 +111,10 @@ def main():
             (Path(temp) / 'api-frontend-cors.json').write_text(json.dumps(cors))
         else:
             shutil.copy2(PROJECT / 'api-frontend-cors.json', temp)
-        serve(functools.partial(http.server.SimpleHTTPRequestHandler, directory=frontend), WEB_PORT)
+        bind_host = '0.0.0.0' if CONTAINER else '127.0.0.1'
+        serve(functools.partial(http.server.SimpleHTTPRequestHandler, directory=frontend), WEB_PORT, bind_host)
         db = Path(temp) / 'test.sqlite'
-        env = dict(os.environ, ASPNETCORE_ENVIRONMENT='Development', ASPNETCORE_URLS=API,
+        env = dict(os.environ, ASPNETCORE_ENVIRONMENT='Development', ASPNETCORE_URLS=f'http://{bind_host}:{API_PORT}',
                    MeetingNotes__SqliteDatabaseFile=str(db),
                    MeetingNotes__OmegaAi__BaseUrl=f'http://127.0.0.1:{omega.server_port}',
                    MeetingNotes__OmegaAi__ApiKey='local-test-key', TZ='Europe/Budapest')
@@ -136,6 +140,11 @@ def main():
                     assert len(meetings) == 10
                     print(f'\nBemutató: {WEB}\nE-mail: {owner}\nJelszó: {password}', flush=True)
                     print('Belépés után nyisd meg a Statisztika menüpontot.')
+                    if CONTAINER:
+                        stopped = threading.Event()
+                        signal.signal(signal.SIGTERM, lambda *_: stopped.set())
+                        stopped.wait()
+                        return
                     try:
                         input('Leállítás: Enter vagy Ctrl+C.\n')
                     except (KeyboardInterrupt, EOFError):

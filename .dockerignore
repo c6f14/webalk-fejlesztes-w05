@@ -1,0 +1,16 @@
+**
+!Dockerfile
+!MeetingNotesAPI_NET10/
+!MeetingNotesAPI_NET10/MeetingNotesAPI/
+!MeetingNotesAPI_NET10/MeetingNotesAPI/**
+MeetingNotesAPI_NET10/MeetingNotesAPI/bin/
+MeetingNotesAPI_NET10/MeetingNotesAPI/obj/
+MeetingNotesAPI_NET10/MeetingNotesAPI/private/
+MeetingNotesAPI_NET10/MeetingNotesAPI/publish/
+!MeetingNotes_HTML5/
+!MeetingNotes_HTML5/**
+!tests/
+!tests/browser.py
+!docker/
+!docker/config.js
+!docker/default.conf

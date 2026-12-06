@@ -1,0 +1,49 @@
+services:
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      MeetingNotes__OmegaAi__BaseUrl: ${OMEGA_AI_BASE_URL:-https://omegaai.invalid}
+      MeetingNotes__OmegaAi__ApiKey: ${OMEGA_AI_API_KEY:-}
+    volumes:
+      - meetingnotes-data:/app/private
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -ec
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080;
+          printf 'GET /api/health/live HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3;
+          read -r status <&3;
+          [[ "$$status" == HTTP/*" 200 "* ]]
+      interval: 3s
+      timeout: 2s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:80"
+
+  demo:
+    profiles:
+      - demo
+    build:
+      context: .
+      target: demo
+    init: true
+    ports:
+      - "127.0.0.1:15500:15500"
+      - "127.0.0.1:15200:15200"
+    environment:
+      ASPNETCORE_HTTP_PORTS: ""
+
+volumes:
+  meetingnotes-data:
